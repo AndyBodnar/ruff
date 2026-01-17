@@ -105,6 +105,18 @@ class Bar:
 
 def f(x: Foo):
     if isinstance(x, Bar):
-        # TODO: should be `int`
-        reveal_type(x["whatever"])  # revealed: @Todo(Subscript expressions with intersections)
+        reveal_type(x["whatever"])  # revealed: int
+```
+
+When the intersection involves a generic type like `Sequence[int]`, the subscript result should
+preserve the generic type argument:
+
+```py
+from typing import Sequence
+
+class C: ...
+
+def g(x: Sequence[int]):
+    if isinstance(x, C):
+        reveal_type(x[0])  # revealed: int
 ```
