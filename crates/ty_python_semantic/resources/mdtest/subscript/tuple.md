@@ -429,6 +429,9 @@ class Foo: ...
 class Bar: ...
 
 def test4(val: Intersection[tuple[Foo], tuple[Bar]]):
-    # TODO: should be `Foo & Bar`
-    reveal_type(val[0])  # revealed: @Todo(Type::Intersection.call)
+    reveal_type(val[0])  # revealed: Foo & Bar
+
+def test_no_getitem(val: Intersection[Foo, Bar]):
+    # error: [not-subscriptable] "Cannot subscript object of type `Foo & Bar` with no `__getitem__` method"
+    reveal_type(val[0])  # revealed: Unknown
 ```

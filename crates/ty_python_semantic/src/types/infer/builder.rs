@@ -14597,6 +14597,30 @@ impl<'db, 'ast> TypeInferenceBuilder<'db, 'ast> {
             return inferred;
         }
 
+        // For intersections, try to subscript each positive element and intersect the results.
+        // Skip elements that don't support subscripting (no `__getitem__`).
+        if let Type::Intersection(intersection) = value_ty {
+            let mut builder = IntersectionBuilder::new(db);
+            let mut any_succeeded = false;
+
+            for element in intersection.positive(db) {
+                if let Ok(outcome) = element.try_call_dunder(
+                    db,
+                    "__getitem__",
+                    CallArguments::positional([slice_ty]),
+                    TypeContext::default(),
+                ) {
+                    builder = builder.add_positive(outcome.return_type(db));
+                    any_succeeded = true;
+                }
+            }
+
+            if any_succeeded {
+                return builder.build();
+            }
+            // If no element succeeded, fall through to the normal error handling below
+        }
+
         // If the class defines `__getitem__`, return its return type.
         //
         // See: https://docs.python.org/3/reference/datamodel.html#class-getitem-versus-getitem
